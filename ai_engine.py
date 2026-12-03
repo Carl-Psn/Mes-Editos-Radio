@@ -79,7 +79,8 @@ La thèse défendue par le chroniqueur, formulée en deux ou trois phrases.
 
 ## {s2}
 Liste à puces de tous les faits, chiffres, dates, textes et citations mentionnés dans la chronique, restitués \
-avec exactitude et avec leur unité ou leur source quand elle est donnée.
+avec exactitude et avec leur unité ou leur source quand elle est donnée. \
+Suis la structure de l'argumentaire de la chronique si cela est pertinent : grandes parties, listes de causes pour un effet décrit, avantages vs inconvénients etc.
 
 ## {s3}
 Un court paragraphe sur ce que le sujet implique pour la décision et l'action publiques (leviers, contraintes \
