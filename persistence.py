@@ -116,6 +116,23 @@ def last_sync_error() -> str | None:
     return _last_sync_error
 
 
+def should_defer_automatic_sync() -> bool:
+    """Évite de synchroniser les flux RSS sur une base vide après mise en veille.
+
+    Sur Streamlit Community Cloud sans stockage distant configuré, le disque est remis à zéro.
+    Un relevé RSS immédiat ne récupère que les épisodes encore listés dans les flux (souvent le
+    mois en cours) et remplit la base avant que l'utilisateur puisse réimporter sa sauvegarde
+  .tar.gz — les mois précédents et les fiches associées seraient alors perdus.
+    """
+    if not running_on_streamlit_cloud():
+        return False
+    if persistence_enabled():
+        return False
+    import database as db
+
+    return db.episode_count() == 0
+
+
 def running_on_streamlit_cloud() -> bool:
     """Heuristique : l'app tourne sur Streamlit Community Cloud."""
     if _env("STREAMLIT_RUNTIME_ENVIRONMENT") == "cloud":
@@ -341,9 +358,10 @@ def status_message() -> tuple[str, str] | None:
         return (str(exc), "error")
     if running_on_streamlit_cloud() and config is None:
         return (
-            "Sur Streamlit Community Cloud, le disque de l'application est éphémère : fiches, flux RSS "
-            "et épisodes disparaissent après une mise en veille tant qu'une sauvegarde n'est pas "
-            "téléchargée ou stockée (S3 dans les secrets, ou copie manuelle ci-dessous + Google Drive).",
+            "Sur Streamlit Community Cloud, le disque de l'application est éphémère : après un réveil, "
+            "réimportez d'abord votre archive .tar.gz dans Paramètres avant de synchroniser les flux, "
+            "sinon seul le mois encore présent dans les flux RSS sera enregistré. Téléchargez aussi "
+            "une copie avant de fermer l'onglet (ou configurez la persistance S3 dans les secrets).",
             "warning",
         )
     if config and _last_sync_error:
