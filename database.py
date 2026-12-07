@@ -500,6 +500,11 @@ def set_setting(key: str, value: str | None) -> None:
         )
 
 
+def episode_count() -> int:
+    with connect() as conn:
+        return int(conn.execute("SELECT COUNT(*) FROM episodes").fetchone()[0])
+
+
 def available_months() -> list[str]:
     """Mois (AAAA-MM) pour lesquels au moins un épisode est enregistré, du plus récent au plus ancien."""
     with connect() as conn:

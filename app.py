@@ -376,6 +376,8 @@ def auto_sync() -> None:
     """Une synchronisation automatique par session, si les flux n'ont pas été relevés récemment."""
     if st.session_state.get("auto_sync_done"):
         return
+    if persistence.should_defer_automatic_sync():
+        return
     st.session_state["auto_sync_done"] = True
     shows = db.list_shows(only_enabled=True, feeds_only=True)
     if not shows:
@@ -1479,8 +1481,10 @@ def render_manual_backup() -> None:
     """Export / import d'une archive pour Streamlit Cloud ou copie ponctuelle."""
     cloud = persistence.running_on_streamlit_cloud()
     hint = (
-        "Avant de fermer l'onglet ou après une session sur Streamlit Cloud : téléchargez l'archive et "
-        "déposez-la dans Google Drive. Au réveil de l'app, réimportez le même fichier."
+        "Avant de fermer l'onglet : téléchargez l'archive et conservez-la (idéalement une copie par "
+        "mois, sans écraser la précédente). Après un réveil sur Streamlit Cloud, réimportez d'abord "
+        "votre sauvegarde dans cet onglet — avant toute synchronisation des flux — puis synchronisez "
+        "si besoin pour ajouter les nouveaux épisodes du mois."
         if cloud
         else "Copie complète de votre base et des images de couverture (identique au fichier synchronisé sur Drive si vous l'avez configuré)."
     )
@@ -1527,6 +1531,7 @@ def render_manual_backup() -> None:
                     st.error(str(exc))
                 else:
                     st.session_state.pop("manual_backup_blob", None)
+                    st.session_state.pop("auto_sync_done", None)
                     flash("Sauvegarde restaurée. Vos fiches et flux sont de nouveau disponibles.", ":material/restore:")
                     st.rerun()
 
@@ -1655,6 +1660,15 @@ def main() -> None:
     keep_widget_state()
     auto_sync()
     show_flashes()
+    if persistence.should_defer_automatic_sync():
+        st.warning(
+            "L'application vient de se réveiller sur Streamlit Cloud : importez votre fichier "
+            "mes_editos_backup.tar.gz dans l'onglet Paramètres avant de synchroniser les flux, "
+            "sinon seuls les épisodes encore visibles dans les flux RSS (souvent le mois en cours) "
+            "seront enregistrés et vos mois précédents ne pourront plus être récupérés depuis une "
+            "nouvelle sauvegarde.",
+            icon=":material/backup:",
+        )
     render_masthead()
 
     renderers = {

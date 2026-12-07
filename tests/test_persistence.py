@@ -45,6 +45,28 @@ class PersistenceFileTests(unittest.TestCase):
         persistence.ensure_backup()
         self.assertTrue(self.backup_path.exists())
 
+    def test_should_defer_sync_on_empty_cloud_without_persistence(self) -> None:
+        db.init_db()
+        with mock.patch.object(persistence, "running_on_streamlit_cloud", return_value=True):
+            with mock.patch.object(persistence, "persistence_enabled", return_value=False):
+                self.assertTrue(persistence.should_defer_automatic_sync())
+
+    def test_should_not_defer_when_episodes_exist(self) -> None:
+        db.init_db()
+        db.add_show("https://example.com/feed.xml", title="Test")
+        with db.connect() as conn:
+            show_id = conn.execute("SELECT id FROM shows WHERE rss_url LIKE ?", ("%feed.xml",)).fetchone()[0]
+            conn.execute(
+                """
+                INSERT INTO episodes (show_id, guid, title, published_at, pub_date, priority)
+                VALUES (?, 'g1', 'Épisode', '2026-11-01T08:00:00', '2026-11-01', 1)
+                """,
+                (show_id,),
+            )
+        with mock.patch.object(persistence, "running_on_streamlit_cloud", return_value=True):
+            with mock.patch.object(persistence, "persistence_enabled", return_value=False):
+                self.assertFalse(persistence.should_defer_automatic_sync())
+
     def test_roundtrip_restores_shows(self) -> None:
         db.init_db()
         rss = "https://example.com/podcast/feed.xml"
